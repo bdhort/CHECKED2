@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07101b">
+<title>CHECKED! — Arcade Hockey</title>
+<style>
+:root{--gold:#ffd34d;--ice:#eaf8ff;--navy:#07101b;--panel:#101f30}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--navy);color:white;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none}
+#app{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;gap:7px;background:radial-gradient(ellipse at 50% 35%,#18324a,#07101b 70%)}
+.top{width:min(100%,1100px);display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:950;text-transform:uppercase}
+.brand{font-size:clamp(17px,4vw,26px);letter-spacing:1px}.brand b{color:var(--gold)}
+.scoreboard{display:flex;align-items:center;gap:9px;background:#07111edc;border:1px solid #55728a;border-radius:12px;padding:6px 12px;font-size:clamp(13px,3vw,20px);box-shadow:0 5px 16px #0006}
+.scoreboard .home{color:#ffca52}.scoreboard .away{color:#8bd5ff}.time{font-variant-numeric:tabular-nums;color:#fff}
+#stage{position:relative;width:min(98vw,1100px);height:min(66vh,650px);min-height:270px;border:3px solid #7893a7;border-radius:16px;overflow:hidden;background:#07111b;box-shadow:0 18px 45px #0009}
+canvas{display:block;width:100%;height:100%}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(130deg,#06111bea,#10263aee);padding:14px}
+.panel{width:min(94%,560px);max-height:96%;overflow:auto;background:linear-gradient(145deg,#1b3045,#0b1725);border:2px solid #7893a7;border-radius:18px;padding:clamp(14px,3vw,25px);box-shadow:0 15px 45px #0009;text-align:center}
+h1{font-size:clamp(40px,9vw,76px);line-height:.82;letter-spacing:-3px;margin:0 0 12px;color:var(--gold);text-shadow:4px 5px 0 #d34e50,7px 8px 0 #07101b;font-weight:1000;font-style:italic}
+.kicker{font-size:11px;letter-spacing:3px;color:#a8c5d8;font-weight:900}
+.panel p{color:#d3e4f0;margin:10px auto 16px;max-width:440px;font-size:14px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;text-align:left}
+label{display:block;color:#a9c6da;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+select{width:100%;margin-top:5px;background:#071522;color:white;border:1px solid #6b879d;border-radius:9px;padding:10px;font-weight:800;font-size:14px}
+button{border:0;border-radius:11px;padding:12px 17px;background:var(--gold);color:#111b25;font-weight:1000;font-size:16px;box-shadow:0 4px 0 #b47c1c;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b47c1c}
+.secondary{background:#d8edf8;box-shadow:0 4px 0 #7798ae}
+#play{width:100%;font-size:20px;margin-top:7px}
+.small{font-size:11px!important;color:#91aec3!important;margin-bottom:0!important}
+#controls{width:min(98vw,1100px);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,38px);gap:4px}
+.pad button{padding:0;background:#203e56;color:white;box-shadow:0 3px #0a1925;font-size:18px}
+.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.actions{display:flex;gap:7px;align-items:center}.actions button{font-size:13px;padding:12px 13px;min-width:68px}
+#help{font-size:10px;color:#9bb5c9;text-align:center;width:min(98vw,1100px)}
+@media(min-width:700px){.pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,48px)}.actions button{font-size:15px;padding:14px 20px}}
+@media(max-height:600px){#stage{height:58vh;min-height:220px}.panel{padding:10px}.panel p{margin:6px auto}.teams{margin:6px 0}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div class="top">
+  <div class="brand">CHECKED! <b>HOCKEY</b></div>
+  <div class="scoreboard"><span class="home" id="homeName">GOOF TROOP</span><strong id="homeScore">0</strong><span>:</span><strong id="awayScore">0</strong><span class="away" id="awayName">PUCK POSSUMS</span></div>
+  <div class="scoreboard time" id="clock">1:30</div>
+ </div>
+ <div id="stage"><canvas id="ice" width="1100" height="650"></canvas>
+  <div id="overlay">
+   <div class="panel">
+    <div class="kicker">THE BIG LEAGUE OF BAD IDEAS</div>
+    <h1>CHECKED!<br>HOCKEY</h1>
+    <p>Big heads. Tiny brains. Huge slapshots. Pick your ridiculous teams and hit the ice.</p>
+    <div class="teams">
+     <label>YOUR TEAM<select id="homePick"></select></label>
+     <label>RIVAL TEAM<select id="awayPick"></select></label>
+    </div>
+    <button id="play">▶ QUICK PLAY</button>
+    <p class="small">Broadcast-style camera • 3 periods of chaos? This quick match is 90 seconds.<br>Move: arrows / WASD • Shoot: Space • Pass: Shift</p>
+   </div>
+  </div>
+ </div>
+ <div id="controls">
+  <div class="pad"><button class="up" data-key="up">▲</button><button class="left" data-key="left">◀</button><button class="down" data-key="down">▼</button><button class="right" data-key="right">▶</button></div>
+  <div class="actions"><button id="pass" class="secondary">PASS</button><button id="shoot">🏒 SHOOT</button><button id="pause" class="secondary">Ⅱ</button></div>
+ </div>
+ <div id="help">Tip: skate into the puck to control it, then shoot toward the right-side goal.</div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('ice'),g=canvas.getContext('2d'),overlay=document.getElementById('overlay');
+const W=1100,H=650,keys={};
+const teams=[
+ ['Goof Troop','#f2a92d','#263e77','🤡'],['Puck Possums','#8a62bd','#f4d7a0','🐾'],
+ ['Ice Creamers','#f28db4','#fff0c8','🍦'],['Rink Rats','#778b9c','#e7c65c','🐀'],
+ ['Slapshot Sloths','#5c9b72','#d8b46c','🦥'],['Disco Yetis','#5c9ed1','#ed78bd','🪩'],
+ ['Penalty Pandas','#222b36','#f1f2f3','🐼'],['Moose Knuckles','#845d43','#e3c7a2','🫎'],
+ ['Chili Chompers','#d64c37','#ffcb50','🌶️'],['Turbo Turtles','#4a9b8c','#d1d96c','🐢'],
+ ['Angry Aprons','#b94f54','#f4e4d2','🥊'],['Space Chickens','#6655ad','#f2df67','🐔'],
+ ['Waffle House Wolves','#8b633d','#e8c58b','🧇'],['Banana Blizzards','#e9c62f','#6b9cdd','🍌'],
+ ['Trash Can Titans','#66747d','#d3e1e7','🗑️'],['Mighty Meatballs','#b64e50','#f1b36b','🍝']
+];
+const homePick=document.getElementById('homePick'),awayPick=document.getElementById('awayPick');
+teams.forEach((t,i)=>{let a=document.createElement('option');a.value=i;a.textContent=t[3]+' '+t[0];homePick.append(a);let b=a.cloneNode(true);awayPick.append(b)});
+homePick.value=0;awayPick.value=1;
+let home=teams[0],away=teams[1],scoreH=0,scoreA=0,remaining=90,running=false,paused=false,last=0,raf=0,shotWait=0,flash=0;
+const player={x:320,y:360,vx:0,vy:0,face:0,has:false},cpu={x:760,y:300,vx:0,vy:0,has:false};
+const puck={x:550,y:325,vx:0,vy:0};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),len=(x,y)=>Math.hypot(x,y)||1;
+function names(){document.getElementById('homeName').textContent=home[0].toUpperCase();document.getElementById('awayName').textContent=away[0].toUpperCase()}
+function hud(){document.getElementById('homeScore').textContent=scoreH;document.getElementById('awayScore').textContent=scoreA;document.getElementById('clock').textContent=Math.floor(remaining/60)+':'+String(Math.floor(remaining%60)).padStart(2,'0')}
+function resetFaceoff(){player.x=330;player.y=360;player.vx=player.vy=0;cpu.x=770;cpu.y=290;cpu.vx=cpu.vy=0;puck.x=550;puck.y=325;puck.vx=puck.vy=0;player.has=cpu.has=false}
+function start(){home=teams[+homePick.value];away=teams[+awayPick.value];if(home===away){away=teams[(+awayPick.value+1)%teams.length];awayPick.value=teams.indexOf(away)}scoreH=scoreA=0;remaining=90;resetFaceoff();names();hud();running=true;paused=false;overlay.style.display='none';last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function finish(){running=false;overlay.style.display='flex';overlay.querySelector('h1').innerHTML=scoreH===scoreA?'OVERTIME!':scoreH>scoreA?'YOU WIN!':'YOU LOSE!';overlay.querySelector('.kicker').textContent='FINAL SCORE';overlay.querySelector('p').textContent=`${home[0]} ${scoreH} — ${scoreA} ${away[0]}. Rematch?`;document.getElementById('play').textContent='↻ PLAY AGAIN'}
+function shoot(){if(!running||paused||shotWait>0)return;shotWait=.45;if(player.has){player.has=false;puck.vx=690;puck.vy=(325-player.y)*1.05+player.vy*.25;puck.x=player.x+34;puck.y=player.y-5}else{let dx=puck.x-player.x,dy=puck.y-player.y;if(len(dx,dy)<105){puck.vx=dx/len(dx,dy)*610+player.vx*.3;puck.vy=dy/len(dx,dy)*610+player.vy*.3}}}
+function pass(){if(!running||paused)return;if(player.has){player.has=false;puck.vx=500;puck.vy=(cpu.y-player.y)*1.2;puck.x=player.x+32;puck.y=player.y}}
+function update(dt){
+ if(paused)return;
+ let ax=(keys.right?1:0)-(keys.left?1:0),ay=(keys.down?1:0)-(keys.up?1:0),m=len(ax,ay);
+ player.vx=ax/m*300;player.vy=ay/m*245;player.x=clamp(player.x+player.vx*dt,75,1025);player.y=clamp(player.y+player.vy*dt,115,535);
+ let dx=puck.x-cpu.x,dy=puck.y-cpu.y,d=len(dx,dy);let targetX=player.has?Math.max(130,puck.x-90):puck.x;
+ cpu.vx=clamp((targetX-cpu.x)*1.9,-190,190);cpu.vy=clamp((puck.y-cpu.y)*1.9,-175,175);cpu.x=clamp(cpu.x+cpu.vx*dt,75,1025);cpu.y=clamp(cpu.y+cpu.vy*dt,115,535);
+ if(Math.hypot(player.x-puck.x,player.y-puck.y)<39){player.has=true;cpu.has=false}
+ if(Math.hypot(cpu.x-puck.x,cpu.y-puck.y)<40&&!player.has){cpu.has=true;puck.vx=-150;puck.vy=(325-cpu.y)*.4}
+ if(player.has){puck.x=player.x+30;puck.y=player.y+7;puck.vx=player.vx;puck.vy=player.vy}
+ else if(cpu.has){puck.x=cpu.x-30;puck.y=cpu.y+7;if(Math.random()<dt*.65){cpu.has=false;puck.vx=-620;puck.vy=(325-cpu.y)*.9}}
+ else{puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;puck.vx*=Math.pow(.988,dt*60);puck.vy*=Math.pow(.988,dt*60)}
+ if(puck.y<110||puck.y>540){puck.y=clamp(puck.y,110,540);puck.vy*=-.78}
+ if(puck.x<52){if(Math.abs(puck.y-325)<90){scoreA++;resetFaceoff()}else{puck.x=52;puck.vx=Math.abs(puck.vx)*.7}}
+ if(puck.x>1048){if(Math.abs(puck.y-325)<90){scoreH++;resetFaceoff()}else{puck.x=1048;puck.vx=-Math.abs(puck.vx)*.7}}
+ remaining-=dt;shotWait=Math.max(0,shotWait-dt);flash=Math.max(0,flash-dt);hud();if(remaining<=0){remaining=0;hud();finish()}
+}
+function ellipse(x,y,rx,ry,color){g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}
+function drawRink(){
+ g.clearRect(0,0,W,H);let gr=g.createLinearGradient(0,80,0,570);gr.addColorStop(0,'#b8d9e9');gr.addColorStop(.5,'#f6fdff');gr.addColorStop(1,'#b9d8e8');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ // broadcast perspective boards and ice markings
+ g.fillStyle='#dceaf0';g.fillRect(35,75,1030,500);g.strokeStyle='#718da0';g.lineWidth=12;g.strokeRect(35,75,1030,500);
+ g.save();g.beginPath();g.rect(45,85,1010,480);g.clip();
+ g.strokeStyle='#d84c58';g.lineWidth=5;g.beginPath();g.moveTo(550,85);g.lineTo(550,565);g.stroke();
+ g.strokeStyle='#287ac0';g.lineWidth=6;g.beginPath();g.moveTo(300,85);g.lineTo(300,565);g.moveTo(800,85);g.lineTo(800,565);g.stroke();
+ g.strokeStyle='#d84c58';g.lineWidth=4;g.beginPath();g.arc(550,325,90,0,Math.PI*2);g.stroke();
+ [[170,190],[170,460],[930,190],[930,460]].forEach(([x,y])=>{g.strokeStyle='#d84c58';g.lineWidth=3;g.beginPath();g.arc(x,y,52,0,Math.PI*2);g.stroke();g.fillStyle='#d84c58';g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fill()});
+ // crease and goals
+ g.fillStyle='#cce7f8';g.beginPath();g.arc(70,325,90,-Math.PI/2,Math.PI/2);g.fill();g.beginPath();g.arc(1030,325,90,Math.PI/2,Math.PI*1.5);g.fill();
+ g.fillStyle='#d94d54';g.fillRect(43,270,16,110);g.fillStyle='#317fc0';g.fillRect(1041,270,16,110);
+ // rink shine
+ g.fillStyle='#fff7';for(let i=0;i<12;i++)g.fillRect(80+i*82,95,2,455);
+ g.restore();
+ // audience / arena band
+ g.fillStyle='#13283a';g.fillRect(0,0,W,65);for(let i=0;i<65;i++){g.fillStyle=['#f2b64a','#ec5d62','#65b5d9','#e8e9ef'][i%4];g.fillRect(15+i*17,16+(i%3)*7,8,7)}
+ g.fillStyle='#fff';g.font='900 17px system-ui';g.textAlign='center';g.fillText('CHECKED! ARENA  •  SOLD OUT (MOSTLY)',550,53);
+}
+function drawPlayer(o,team,num,isHome){
+ // faux broadcast depth shadow and cartoon oversized head
+ let scale=.78+((o.y-110)/430)*.25;
+ ellipse(o.x,o.y+22*scale,31*scale,12*scale,'#1b344555');
+ // skates
+ g.fillStyle='#202a33';g.fillRect(o.x-21*scale,o.y+12*scale,17*scale,9*scale);g.fillRect(o.x+5*scale,o.y+12*scale,17*scale,9*scale);
+ // body
+ g.fillStyle=team[1];g.beginPath();g.ellipse(o.x,o.y+2*scale,22*scale,26*scale,0,0,Math.PI*2);g.fill();
+ g.strokeStyle='#172535';g.lineWidth=3*scale;g.stroke();
+ // arms and gloves
+ g.strokeStyle=team[2];g.lineWidth=9*scale;g.lineCap='round';g.beginPath();g.moveTo(o.x-14*scale,o.y);g.lineTo(o.x-29*scale,o.y+14*scale);g.moveTo(o.x+14*scale,o.y);g.lineTo(o.x+28*scale,o.y+12*scale);g.stroke();
+ // comically large head + helmet
+ g.fillStyle='#f0c59c';g.beginPath();g.arc(o.x,o.y-22*scale,19*scale,0,Math.PI*2);g.fill();g.strokeStyle='#5a3b32';g.lineWidth=2*scale;g.stroke();
+ g.fillStyle=team[2];g.beginPath();g.arc(o.x,o.y-28*scale,20*scale,Math.PI,Math.PI*2);g.fill();
+ g.fillStyle='#17202a';ellipse(o.x-7*scale,o.y-22*scale,2.7*scale,3.5*scale,'#17202a');ellipse(o.x+7*scale,o.y-22*scale,2.7*scale,3.5*scale,'#17202a');
+ g.strokeStyle='#8b453c';g.lineWidth=2*scale;g.beginPath();g.arc(o.x,o.y-16*scale,6*scale,.15,Math.PI-.15);g.stroke();
+ g.fillStyle='#fff';g.font=`1000 ${11*scale}px system-ui`;g.textAlign='center';g.fillText(num,o.x,o.y+5*scale);
+ // stick
+ g.strokeStyle='#593e2b';g.lineWidth=5*scale;g.beginPath();g.moveTo(o.x+20*scale,o.y+11*scale);g.lineTo(o.x+42*scale,o.y+30*scale);g.lineTo(o.x+53*scale,o.y+29*scale);g.stroke();
+}
+function draw(){
+ drawRink();
+ // farther player first gives a little depth
+ if(player.y<cpu.y){drawPlayer(cpu,away,27,false);drawPlayer(player,home,9,true)}else{drawPlayer(player,home,9,true);drawPlayer(cpu,away,27,false)}
+ // puck with little trail
+ g.strokeStyle='#20283355';g.lineWidth=5;g.beginPath();g.moveTo(puck.x-puck.vx*.035,puck.y-puck.vy*.035);g.lineTo(puck.x,puck.y);g.stroke();
+ ellipse(puck.x,puck.y+3,10,6,'#0005');ellipse(puck.x,puck.y,10,7,'#171b20');
+ // goalie markers
+ g.fillStyle='#d94d54';g.fillRect(52,285,10,80);g.fillStyle='#347fc0';g.fillRect(1038,285,10,80);
+ if(paused){g.fillStyle='#07111dbb';g.fillRect(0,0,W,H);g.fillStyle='white';g.font='1000 58px system-ui';g.textAlign='center';g.fillText('PAUSED',550,330)}
+}
+function loop(now){if(!running)return;let dt=Math.min((now-last)/1000,.04);last=now;update(dt);draw();if(running)raf=requestAnimationFrame(loop)}
+document.getElementById('play').onclick=start;
+document.getElementById('shoot').onclick=shoot;document.getElementById('pass').onclick=pass;
+document.getElementById('pause').onclick=()=>{if(!running)return;paused=!paused;document.getElementById('pause').textContent=paused?'▶':'Ⅱ';draw()};
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};
+window.addEventListener('keydown',e=>{if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}if(e.code==='Space'){shoot();e.preventDefault()}if(e.key==='Shift')pass()});
+window.addEventListener('keyup',e=>{if(map[e.key])keys[map[e.key]]=false});
+draw();hud();
+})();
+</script>
+</body>
+</html>
